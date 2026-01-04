@@ -170,12 +170,11 @@ const PlayQuiz = () => {
         setIsFullscreen(!isFullscreen);
     };
 
-    const formatTime = (seconds: number) => {
+    const formatTime = (seconds: number, showRemaining: boolean = false) => {
         if (!quiz) return '0:00';
-        const totalSeconds = (quiz.duration || 30) * 60;
-        const remainingSeconds = Math.max(0, totalSeconds - seconds);
-        const mins = Math.floor(remainingSeconds / 60);
-        const secs = remainingSeconds % 60;
+        const displaySeconds = showRemaining ? Math.max(0, (quiz.duration || 30) * 60 - seconds) : seconds;
+        const mins = Math.floor(displaySeconds / 60);
+        const secs = displaySeconds % 60;
         return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
@@ -188,6 +187,14 @@ const PlayQuiz = () => {
         const newAnswers = [...(selectedAnswers || [])];
         newAnswers[currentQuestion] = answerIndex;
         setSelectedAnswers(newAnswers);
+
+        // Check if all questions are answered
+        const allAnswered = newAnswers.every(answer => answer !== null);
+        if (allAnswered) {
+            setTimeout(() => {
+                handleSubmit();
+            }, 1500);
+        }
 
         // Check if answer is correct and show animation
         const correct = answerIndex === questions[currentQuestion].correctAnswer;
@@ -506,7 +513,7 @@ const PlayQuiz = () => {
                                 <div className="rounded-xl p-6 text-center border bg-blue-50 border-blue-200 shadow-sm w-28 h-28 flex flex-col justify-center">
                                     <div className="flex items-center justify-center gap-2 mb-2">
                                         <Clock className="w-5 h-5 text-blue-600" />
-                                        <div className="text-xl font-semibold text-blue-700">{formatTime(timer)}</div>
+                                        <div className="text-xl font-semibold text-blue-700">{formatTime(timer, false)}</div>
                                     </div>
                                     <div className="text-xs text-blue-700 font-medium">Thời gian</div>
                                 </div>
@@ -805,14 +812,7 @@ const PlayQuiz = () => {
                                         </Button>
 
                                         <div className="flex gap-2">
-                                            {currentQuestion === questions.length - 1 ? (
-                                                <Button
-                                                    onClick={handleSubmit}
-                                                    className="bg-green-500 hover:bg-green-600"
-                                                >
-                                                    Nộp bài
-                                                </Button>
-                                            ) : (
+                                            {currentQuestion !== questions.length - 1 && (
                                                 <Button
                                                     onClick={handleNext}
                                                     disabled={selectedAnswers[currentQuestion] === null}
